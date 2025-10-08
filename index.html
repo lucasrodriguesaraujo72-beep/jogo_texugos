@@ -2,761 +2,1319 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Derrote os texugos</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Badger Boss Rush</title>
     <style>
-        * {
+        body {
             margin: 0;
             padding: 0;
-            box-sizing: border-box;
-        }
-
-        body {
-            background: #000;
+            overflow: hidden;
+            background-color: #000;
             display: flex;
             justify-content: center;
             align-items: center;
-            min-height: 100vh;
-            font-family: Arial, sans-serif;
-            overflow: hidden;
+            height: 100vh;
+            font-family: 'Courier New', Courier, monospace;
         }
-
-        #gameContainer {
-            position: relative;
-            max-width: 100vw;
-            max-height: 100vh;
-        }
-
-        #gameCanvas {
-            border: 3px solid white;
+        canvas {
+            background-color: #87CEEB; /* Céu Azul */
             display: block;
-            cursor: crosshair;
-            touch-action: none;
         }
-
-        #ui {
+        .ui-container {
             position: absolute;
-            top: -60px;
+            top: 0;
             left: 0;
-            right: 0;
-            color: white;
-            padding: 10px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-
-        #bossHealth {
-            flex: 1;
-            margin: 0 20px;
-        }
-
-        #bossName {
-            font-size: 20px;
-            font-weight: bold;
-            margin-bottom: 5px;
-        }
-
-        #healthBarContainer {
             width: 100%;
-            height: 25px;
-            background: #333;
-            border: 2px solid white;
-            border-radius: 5px;
-            overflow: hidden;
-        }
-
-        #healthBar {
             height: 100%;
-            background: linear-gradient(90deg, #ff0000, #ff6600);
-            transition: width 0.3s;
-        }
-
-        #hearts {
-            font-size: 30px;
-            display: flex;
-            gap: 5px;
-        }
-
-        #gameTitle {
-            font-size: 24px;
-            font-weight: bold;
-            text-align: center;
-        }
-
-        #message {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            background: rgba(0, 0, 0, 0.9);
+            pointer-events: none; /* Permite cliques através da UI para o canvas */
             color: white;
-            padding: 30px 50px;
-            border: 3px solid white;
-            border-radius: 10px;
-            font-size: 24px;
-            text-align: center;
-            display: none;
-            z-index: 10;
+            text-shadow: 2px 2px 4px #000;
         }
-
-        /* Mobile Controls */
-        #mobileControls {
-            display: none;
+        #health-container {
             position: absolute;
-            bottom: 0;
-            left: 0;
-            right: 0;
-            height: 200px;
-            pointer-events: none;
+            top: 20px;
+            left: 20px;
+            display: flex;
+            gap: 10px;
         }
-
-        #joystick {
+        .heart {
+            font-size: 3rem;
+            color: red;
+        }
+        #dash-container {
             position: absolute;
             bottom: 20px;
             left: 20px;
-            width: 120px;
-            height: 120px;
-            pointer-events: all;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            align-items: center;
         }
-
-        #joystickBase {
-            width: 100%;
-            height: 100%;
-            background: rgba(255, 255, 255, 0.2);
-            border: 3px solid rgba(255, 255, 255, 0.5);
-            border-radius: 50%;
-            position: relative;
+        #dash-label {
+            font-size: 1.2rem;
+            font-weight: bold;
         }
-
-        #joystickStick {
-            width: 50px;
-            height: 50px;
-            background: rgba(255, 255, 255, 0.6);
+        #dash-bar {
+            display: flex;
+            gap: 8px;
+        }
+        .dash-charge {
+            width: 30px;
+            height: 30px;
+            background-color: #00FFFF;
             border: 2px solid white;
             border-radius: 50%;
+            box-shadow: 0 0 10px #00FFFF;
+        }
+        .dash-charge.empty {
+            background-color: #555;
+            box-shadow: none;
+        }
+        #boss-health-container {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 60%;
+            text-align: center;
+        }
+        #boss-name {
+            font-size: 2rem;
+            font-weight: bold;
+        }
+        #boss-health-bar-bg {
+            width: 100%;
+            height: 30px;
+            background-color: #555;
+            border: 3px solid #000;
+            border-radius: 15px;
+            overflow: hidden;
+        }
+        #boss-health-bar {
+            height: 100%;
+            background: linear-gradient(90deg, rgba(255,0,0,1) 0%, rgba(255,100,0,1) 100%);
+            width: 100%;
+            border-radius: 12px 0 0 12px;
+            transition: width 0.3s ease-out;
+        }
+        .modal {
             position: absolute;
             top: 50%;
             left: 50%;
             transform: translate(-50%, -50%);
-        }
-
-        #shootButton {
-            position: absolute;
-            bottom: 20px;
-            right: 20px;
-            width: 80px;
-            height: 80px;
-            background: rgba(255, 0, 0, 0.5);
-            border: 3px solid white;
-            border-radius: 50%;
+            background-color: rgba(0, 0, 0, 0.8);
             color: white;
-            font-size: 16px;
-            font-weight: bold;
-            display: flex;
-            align-items: center;
-            justify-content: center;
+            padding: 40px;
+            border: 3px solid white;
+            border-radius: 15px;
+            text-align: center;
+            display: none; /* Escondido por padrão */
             pointer-events: all;
-            user-select: none;
+            z-index: 100;
+        }
+        .modal p {
+            font-size: 1.5rem;
+            margin-bottom: 30px;
+        }
+        .modal button {
+            padding: 15px 30px;
+            font-size: 1.2rem;
+            margin: 0 15px;
+            cursor: pointer;
+            background-color: #333;
+            color: white;
+            border: 2px solid white;
+            border-radius: 10px;
+            transition: background-color 0.3s, transform 0.1s;
+        }
+        .modal button:hover {
+            background-color: #555;
+        }
+         .modal button:active {
+            transform: scale(0.95);
         }
 
-        #shootButton:active {
-            background: rgba(255, 0, 0, 0.8);
+        /* Controles Mobile Melhorados */
+        #mobile-controls {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 200px;
+            display: none; /* Oculto por padrão, ativado via JS */
+            pointer-events: all;
+            z-index: 50;
         }
-
-        @media (max-width: 768px) {
-            #mobileControls {
-                display: block;
-            }
-
-            #gameCanvas {
-                cursor: default;
-            }
-
-            #ui {
-                font-size: 14px;
-            }
-
-            #bossName {
-                font-size: 16px;
-            }
-
-            #hearts {
-                font-size: 24px;
-            }
-
-            #gameTitle {
-                font-size: 18px;
-            }
+        .mobile-joystick {
+            position: absolute;
+            bottom: 20px; /* Mais perto da borda inferior */
+            width: 150px; /* Joystick maior */
+            height: 150px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 50%;
+            border: 2px solid rgba(255,255,255,0.3);
         }
+        .joystick-thumb {
+            position: absolute;
+            width: 70px; /* Thumb maior */
+            height: 70px;
+            background: rgba(255,255,255,0.4);
+            border-radius: 50%;
+            top: 40px; 
+            left: 40px;
+            transition: transform 0.05s ease-out; /* Suaviza o movimento */
+        }
+        #move-joystick { left: 20px; }
+        #mobile-buttons {
+            position: absolute;
+            bottom: 50px;
+            right: 20px; /* Mais perto da borda direita */
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        .mobile-button {
+            width: 80px; /* Botões maiores */
+            height: 80px;
+            background: rgba(0, 255, 255, 0.3);
+            border: 2px solid rgba(0, 255, 255, 0.5);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 2rem;
+            font-weight: bold;
+            color: white;
+            box-shadow: 0 0 10px rgba(0, 255, 255, 0.5);
+        }
+        #dash-button { background: rgba(255, 0, 0, 0.3); border: 2px solid rgba(255, 0, 0, 0.5); box-shadow: 0 0 10px rgba(255, 0, 0, 0.5); }
     </style>
 </head>
 <body>
-    <div id="gameContainer">
-        <div id="ui">
-            <div id="gameTitle">Derrote os texugos</div>
-            <div id="bossHealth">
-                <div id="bossName"></div>
-                <div id="healthBarContainer">
-                    <div id="healthBar"></div>
-                </div>
-            </div>
-            <div id="hearts"></div>
+
+    <canvas id="gameCanvas"></canvas>
+
+    <div class="ui-container">
+        <div id="health-container">
+            <div class="heart">❤️</div>
+            <div class="heart">❤️</div>
+            <div class="heart">❤️</div>
         </div>
-        <canvas id="gameCanvas"></canvas>
-        <div id="message"></div>
-        <div id="mobileControls">
-            <div id="joystick">
-                <div id="joystickBase">
-                    <div id="joystickStick"></div>
-                </div>
+
+        <div id="dash-container">
+            <div id="dash-label">ESQUIVAS</div>
+            <div id="dash-bar">
+                <div class="dash-charge"></div>
+                <div class="dash-charge"></div>
+                <div class="dash-charge"></div>
             </div>
-            <div id="shootButton">ATIRAR</div>
+        </div>
+
+        <div id="boss-health-container">
+            <div id="boss-name"></div>
+            <div id="boss-health-bar-bg">
+                <div id="boss-health-bar"></div>
+            </div>
+        </div>
+
+        <div id="next-boss-modal" class="modal">
+            <p>Olha parabéns, não imaginava que Lucas conseguiria.<br>Próximo chefe?</p>
+            <button id="next-boss-yes">Sim</button>
+            <button id="next-boss-no">Não</button>
+        </div>
+        
+        <div id="game-over-modal" class="modal">
+            <p>Fim de jogo!</p>
+            <button id="restart-game">Tentar Novamente</button>
+        </div>
+
+        <div id="victory-modal" class="modal">
+            <p>Lucas derrotou todos os chefes! Incrível!</p>
+            <button id="restart-victory">Jogar Novamente</button>
+        </div>
+
+    </div>
+
+    <div id="mobile-controls">
+        <div id="move-joystick" class="mobile-joystick">
+            <div id="move-thumb" class="joystick-thumb"></div>
+        </div>
+        <div id="mobile-buttons">
+            <div id="dash-button" class="mobile-button">💨</div>
+            <div id="jump-button" class="mobile-button">🔼</div>
         </div>
     </div>
+
 
     <script>
         const canvas = document.getElementById('gameCanvas');
         const ctx = canvas.getContext('2d');
-        const message = document.getElementById('message');
-        const healthBar = document.getElementById('healthBar');
-        const bossNameEl = document.getElementById('bossName');
-        const heartsEl = document.getElementById('hearts');
 
-        // Responsive canvas
-        function resizeCanvas() {
-            const maxWidth = window.innerWidth - 40;
-            const maxHeight = window.innerHeight - 120;
-            const size = Math.min(maxWidth, maxHeight, 700);
-            canvas.width = size;
-            canvas.height = size;
-        }
-        resizeCanvas();
-        window.addEventListener('resize', resizeCanvas);
-
-        // Detect device type
-        const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || 
-                         ('ontouchstart' in window) || 
-                         (navigator.maxTouchPoints > 0);
+        // --- Configurações do Jogo ---
+        let width, height;
+        const GRAVITY = 0.6;
+        const BOSS_NAMES = ["Lucas", "Nicolas", "João", "Math"];
+        let currentBossIndex = 0;
+        let particles = [];
+        let projectiles = [];
+        let bossProjectiles = [];
+        let specialEffects = [];
+        let skyColor = '#87CEEB';
+        let gameState = 'STARTING'; // STARTING, PLAYING, BOSS_DEFEATED, GAME_OVER, VICTORY
         
-        console.log('Dispositivo detectado:', isMobile ? 'Mobile' : 'Desktop');
+        // --- MAPEAMENTO E CARREGAMENTO DE IMAGENS DO CHEFE ---
+        const BOSS_IMAGE_MAP = {
+            "Lucas": "Lucas-removebg-preview.png",
+            "Nicolas": "Nicolas-removebg-preview.png",
+            "João": "Joao-removebg-preview.png",
+            "Math": "Math-removebg-preview.png"
+        };
 
-        // Game state
-        const game = {
-            player: {
-                x: canvas.width / 2,
-                y: canvas.height / 2,
-                size: 20,
-                speed: 4,
-                lives: 3,
-                bullets: [],
-                weapon: { angle: 0, length: 15 }
+
+        // --- Elementos da UI ---
+        const healthContainer = document.getElementById('health-container');
+        const dashBar = document.getElementById('dash-bar');
+        const bossNameUI = document.getElementById('boss-name');
+        const bossHealthBar = document.getElementById('boss-health-bar');
+        const nextBossModal = document.getElementById('next-boss-modal');
+        const gameOverModal = document.getElementById('game-over-modal');
+        const victoryModal = document.getElementById('victory-modal');
+
+        const isMobile = 'ontouchstart' in window;
+
+        // --- Entradas do Usuário ---
+        const keys = {
+            a: { pressed: false },
+            d: { pressed: false },
+            w: { pressed: false },
+            shift: { pressed: false }
+        };
+        const mouse = {
+            x: 0,
+            y: 0,
+            down: false
+        };
+        
+        // --- Jogador ---
+        const player = {
+            x: 200, y: 300,
+            width: 40, height: 40,
+            dx: 0, dy: 0,
+            speed: 6,
+            jumpPower: -15,
+            onGround: false,
+            health: 3,
+            maxHealth: 3,
+            isInvulnerable: false,
+            invulnerabilityDuration: 240, // 4 segundos a 60fps
+            invulnerabilityTimer: 0,
+            lastDirection: 'right', // Adicionado para dash
+
+            // Esquiva
+            dashCharges: 3,
+            maxDashCharges: 3,
+            isDashing: false,
+            dashDuration: 10, // Duração da esquiva
+            dashTimer: 0,
+            dashSpeed: 20,
+            dashCooldown: 240, // 4 segundos
+            dashCooldownTimers: [],
+
+            // Arco
+            shootCooldown: 15,
+            shootTimer: 0,
+
+            update() {
+                // Movimento Horizontal
+                this.dx = 0;
+                if (keys.a.pressed) {
+                    this.dx = -this.speed;
+                    this.lastDirection = 'left';
+                }
+                if (keys.d.pressed) {
+                    this.dx = this.speed;
+                    this.lastDirection = 'right';
+                }
+
+                // Gravidade
+                if (!this.onGround) {
+                    this.dy += GRAVITY;
+                }
+                
+                // Lógica de Esquiva
+                this.handleDash();
+                
+                if(!this.isDashing) {
+                    this.x += this.dx;
+                }
+                this.y += this.dy;
+
+                this.onGround = false;
+
+                // Colisões com o chão e plataformas
+                platforms.forEach(platform => {
+                    // Prevenção de pular através da plataforma de cima
+                    if (this.y + this.height <= platform.y &&
+                        this.y + this.height + this.dy >= platform.y &&
+                        this.x < platform.x + platform.width &&
+                        this.x + this.width > platform.x) {
+                        
+                        this.dy = 0;
+                        this.onGround = true;
+                        this.y = platform.y - this.height;
+                    }
+                });
+                
+                // Limites da tela
+                if (this.x < 0) this.x = 0;
+                if (this.x + this.width > width) this.x = width - this.width;
+
+                // Temporizador de tiro
+                if (this.shootTimer > 0) this.shootTimer--;
+                
+                // Lógica de Invulnerabilidade pós-dano
+                if (this.isInvulnerable) {
+                    this.invulnerabilityTimer--;
+                    if(this.invulnerabilityTimer <= 0) {
+                        this.isInvulnerable = false;
+                    }
+                }
+                
+                this.shoot();
             },
-            mouse: { x: canvas.width / 2, y: canvas.height / 4 },
-            keys: {},
-            bosses: [
-                { name: 'Lucas', maxHealth: 100, color: '#ff0000', img: 'Lucas-removebg-preview.png' },
-                { name: 'João', maxHealth: 150, color: '#0000ff', img: 'João-removebg-preview.png' },
-                { name: 'Nicolas', maxHealth: 200, color: '#00ff00', img: 'Nicolas-removebg-preview.png' },
-                { name: 'Math', maxHealth: 250, color: '#ff00ff', img: 'Math-removebg-preview.png' }
-            ],
-            currentBossIndex: 0,
-            boss: null,
-            gameRunning: true,
-            bossDefeated: false,
-            bossSpawning: false
+            
+            handleDash() {
+                 // Recarga de esquivas
+                for (let i = this.dashCooldownTimers.length - 1; i >= 0; i--) {
+                    this.dashCooldownTimers[i]--;
+                    if (this.dashCooldownTimers[i] <= 0) {
+                        this.dashCharges++;
+                        this.dashCooldownTimers.splice(i, 1);
+                    }
+                }
+
+                if (this.isDashing) {
+                    this.dashTimer--;
+                    createParticles(this.x + this.width / 2, this.y + this.height / 2, 2, '#777', 2, 2);
+                    if (this.dashTimer <= 0) {
+                        this.isDashing = false;
+                        // Ajusta a velocidade para zero após o dash, a gravidade assume a dy
+                        this.dx = 0; 
+                    }
+                }
+            },
+
+            jump() {
+                if (this.onGround) {
+                    this.dy = this.jumpPower;
+                    this.onGround = false;
+                }
+            },
+
+            dash() {
+                if (this.dashCharges > 0 && !this.isDashing) {
+                    this.isDashing = true;
+                    this.dashTimer = this.dashDuration;
+                    this.dashCharges--;
+                    this.dashCooldownTimers.push(this.dashCooldown);
+                    
+                    const direction = keys.d.pressed ? 1 : (keys.a.pressed ? -1 : 0);
+                    // Se nenhuma tecla de movimento está pressionada, usa a última direção
+                    let finalDirection = direction;
+                    if (direction === 0) {
+                        finalDirection = this.lastDirection === 'left' ? -1 : 1;
+                    }
+
+                    this.dx = this.dashSpeed * finalDirection;
+
+                    // Esquiva vertical se W for pressionado
+                    if (keys.w.pressed && !this.onGround) {
+                        this.dy = -this.dashSpeed / 2;
+                    } else if (this.onGround) {
+                        this.dy = 0;
+                    }
+
+                    // Move o jogador instantaneamente
+                    this.x += this.dx * this.dashDuration; 
+                }
+            },
+            
+            shoot() {
+                if (mouse.down && this.shootTimer === 0) {
+                    const angle = Math.atan2(mouse.y - (this.y + this.height / 2), mouse.x - (this.x + this.width / 2));
+                    // Projétil do jogador não usa speedMultiplier, então passa 1
+                    projectiles.push(new Projectile(this.x + this.width / 2, this.y + this.height / 2, angle, 'player', '#FFFF00', 15, 1)); 
+                    this.shootTimer = this.shootCooldown;
+                }
+            },
+            
+            takeDamage(amount) {
+                if (this.isInvulnerable || this.isDashing) return;
+                
+                this.health -= amount;
+                this.isInvulnerable = true;
+                this.invulnerabilityTimer = this.invulnerabilityDuration;
+                
+                if(this.health <= 0) {
+                    this.health = 0;
+                    gameState = 'GAME_OVER';
+                    gameOverModal.style.display = 'flex';
+                }
+                updateHealthUI();
+            },
+
+            draw() {
+                // Efeito de piscar quando invulnerável
+                if(this.isInvulnerable && Math.floor(this.invulnerabilityTimer / 5) % 2 === 0) {
+                    return;
+                }
+                ctx.fillStyle = '#333';
+                ctx.fillRect(this.x, this.y, this.width, this.height);
+            }
         };
 
-        // Mobile controls
-        const joystick = {
-            active: false,
-            startX: 0,
-            startY: 0,
-            deltaX: 0,
-            deltaY: 0
-        };
-
-        let shooting = false;
-        let shootInterval = null;
-
-        // Load boss images (with error handling)
-        const bossImages = {};
-        game.bosses.forEach(boss => {
-            const img = new Image();
-            img.onerror = () => {
-                console.log(`Imagem ${boss.img} não encontrada, usando cor padrão`);
-                bossImages[boss.name] = null;
-            };
-            img.onload = () => {
-                console.log(`Imagem ${boss.img} carregada com sucesso`);
-                bossImages[boss.name] = img;
-            };
-            img.src = boss.img;
-        });
-
-        // Initialize first boss
-        function createBoss(index) {
-            const bossData = game.bosses[index];
-            game.boss = {
-                name: bossData.name,
-                x: canvas.width / 2,
-                y: canvas.height / 2,
-                size: 40,
-                health: bossData.maxHealth,
-                maxHealth: bossData.maxHealth,
-                color: bossData.color,
-                attacks: [],
-                attackTimer: 0,
-                img: bossImages[bossData.name],
-                phase: 0,
-                spawning: true,
-                spawnScale: 0,
-                defeated: false,
-                defeatTimer: 0
-            };
-            bossNameEl.textContent = `Boss: ${game.boss.name}`;
-            healthBar.style.width = '100%';
-        }
-
-        createBoss(0);
-
-        // Input handling
-        document.addEventListener('keydown', e => {
-            game.keys[e.key.toLowerCase()] = true;
-        });
+        // --- Chefe ---
+        let boss = null;
         
-        document.addEventListener('keyup', e => {
-            game.keys[e.key.toLowerCase()] = false;
-        });
+        class Boss {
+            constructor(name, health, size) {
+                this.name = name;
+                this.maxHealth = health;
+                this.health = health;
+                this.width = size;
+                this.height = size;
+                this.x = width / 2 - this.width / 2;
+                this.y = 100;
+                this.baseMovementSpeed = 5;
+                this.dx = (Math.random() < 0.5 ? -1 : 1) * this.baseMovementSpeed; 
+                this.dy = 0;
 
-        canvas.addEventListener('mousemove', e => {
-            const rect = canvas.getBoundingClientRect();
-            game.mouse.x = e.clientX - rect.left;
-            game.mouse.y = e.clientY - rect.top;
-        });
+                this.isEnraged = false; // NOVO: Estado de fúria
+                this.speedMultiplier = 1; // NOVO: 1 = normal, 0.5 = 2x mais rápido
+                this.baseCooldown = 90; // 1.5s
+                this.attackCooldown = this.baseCooldown; 
 
-        canvas.addEventListener('click', (e) => {
-            if (game.gameRunning && !game.bossSpawning) {
-                const rect = canvas.getBoundingClientRect();
-                game.mouse.x = e.clientX - rect.left;
-                game.mouse.y = e.clientY - rect.top;
-                shoot();
+                this.aiState = 'SPAWNING';
+                this.aiTimer = 120; // Animação de spawn
+                this.isDefeated = false;
+                
+                // Estado dos ataques específicos
+                this.spheres = [];
+                this.attackCounter = 0;
+                
+                // Carrega a imagem do chefe
+                this.image = new Image();
+                this.image.src = BOSS_IMAGE_MAP[name];
+
+                // Animação de spawn
+                for(let i=0; i<100; i++) {
+                    const angle = Math.random() * Math.PI * 2;
+                    const speed = Math.random() * 5 + 2;
+                    particles.push(new Particle(
+                        this.x + this.width / 2 + Math.cos(angle) * 150,
+                        this.y + this.height / 2 + Math.sin(angle) * 150,
+                        '#D2B48C',
+                        -Math.cos(angle) * speed,
+                        -Math.sin(angle) * speed,
+                        Math.random() * 8 + 4,
+                        60
+                    ));
+                }
             }
-        });
 
-        // Mobile joystick
-        const joystickBase = document.getElementById('joystickBase');
-        const joystickStick = document.getElementById('joystickStick');
+            update() {
+                if(this.isDefeated) return;
 
-        joystickBase.addEventListener('touchstart', e => {
-            e.preventDefault();
-            const rect = joystickBase.getBoundingClientRect();
-            joystick.active = true;
-            joystick.startX = rect.left + rect.width / 2;
-            joystick.startY = rect.top + rect.height / 2;
-        });
+                // NOVO: Lógica de Enrage
+                if (this.health / this.maxHealth <= 0.2 && !this.isEnraged) {
+                    this.isEnraged = true;
+                    this.speedMultiplier = 0.5; // Dobra a velocidade
+                    this.attackCooldown = Math.floor(this.baseCooldown * this.speedMultiplier); // Cooldown menor
+                    this.dx *= (1 / this.speedMultiplier); // Dobra a velocidade de movimento lateral
+                }
 
-        document.addEventListener('touchmove', e => {
-            if (joystick.active) {
-                e.preventDefault();
-                const touch = e.touches[0];
-                const deltaX = touch.clientX - joystick.startX;
-                const deltaY = touch.clientY - joystick.startY;
-                
-                const distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
-                const maxDistance = 35;
-                
-                if (distance > maxDistance) {
-                    const angle = Math.atan2(deltaY, deltaX);
-                    joystick.deltaX = Math.cos(angle) * maxDistance;
-                    joystick.deltaY = Math.sin(angle) * maxDistance;
-                } else {
-                    joystick.deltaX = deltaX;
-                    joystick.deltaY = deltaY;
+                this.aiTimer--;
+
+                if (this.aiState === 'SPAWNING') {
+                    if (this.aiTimer <= 0) {
+                        this.aiState = 'MOVING';
+                        this.aiTimer = this.attackCooldown;
+                    }
+                    return;
                 }
                 
-                joystickStick.style.transform = `translate(calc(-50% + ${joystick.deltaX}px), calc(-50% + ${joystick.deltaY}px))`;
-            }
-        });
-
-        document.addEventListener('touchend', () => {
-            joystick.active = false;
-            joystick.deltaX = 0;
-            joystick.deltaY = 0;
-            joystickStick.style.transform = 'translate(-50%, -50%)';
-        });
-
-        // Mobile shoot button
-        const shootButton = document.getElementById('shootButton');
-        shootButton.addEventListener('touchstart', e => {
-            e.preventDefault();
-            shooting = true;
-            shootInterval = setInterval(() => {
-                if (game.gameRunning && !game.bossSpawning) {
-                    shoot();
+                // Movimento aleatório
+                if (this.aiState === 'MOVING') {
+                    this.x += this.dx;
+                    if (this.x < 0 || this.x + this.width > width) {
+                        this.dx *= -1;
+                    }
+                    if (this.aiTimer <= 0) {
+                        this.chooseAttack();
+                    }
                 }
-            }, 200);
-        });
-        
-        shootButton.addEventListener('touchend', e => {
-            e.preventDefault();
-            shooting = false;
-            if (shootInterval) {
-                clearInterval(shootInterval);
-                shootInterval = null;
+                
+                // Lógica de Ataques 
+                if (this.aiState.startsWith('PREPARE_') || this.aiState.startsWith('ATTACK_') || this.aiState.startsWith('RETURN_') || this.aiState === 'RETURN') {
+                    this.executeAttack();
+                }
             }
-        });
-
-        // Touch for aiming on canvas
-        canvas.addEventListener('touchstart', e => {
-            e.preventDefault();
-            const rect = canvas.getBoundingClientRect();
-            const touch = e.touches[0];
-            game.mouse.x = touch.clientX - rect.left;
-            game.mouse.y = touch.clientY - rect.top;
-        });
-
-        canvas.addEventListener('touchmove', e => {
-            e.preventDefault();
-            const rect = canvas.getBoundingClientRect();
-            const touch = e.touches[0];
-            game.mouse.x = touch.clientX - rect.left;
-            game.mouse.y = touch.clientY - rect.top;
-        });
-
-        function shoot() {
-            const angle = Math.atan2(game.mouse.y - game.player.y, game.mouse.x - game.player.x);
-            game.player.bullets.push({
-                x: game.player.x,
-                y: game.player.y,
-                vx: Math.cos(angle) * 8,
-                vy: Math.sin(angle) * 8,
-                size: 5
-            });
-        }
-
-        function updatePlayer() {
-            let dx = 0, dy = 0;
             
-            // Keyboard controls
-            if (game.keys['w'] || game.keys['arrowup']) dy -= 1;
-            if (game.keys['s'] || game.keys['arrowdown']) dy += 1;
-            if (game.keys['a'] || game.keys['arrowleft']) dx -= 1;
-            if (game.keys['d'] || game.keys['arrowright']) dx += 1;
-            
-            // Mobile joystick
-            if (joystick.active) {
-                dx += joystick.deltaX / 35;
-                dy += joystick.deltaY / 35;
-            }
-
-            if (dx !== 0 || dy !== 0) {
-                const len = Math.sqrt(dx * dx + dy * dy);
-                dx /= len;
-                dy /= len;
+            chooseAttack() {
+                const attacks = ['GROUND_SLAM', 'SPIKE_RAIN', 'SPHERE_BARRAGE', 'SPHERE_EXPLOSION', 'LIGHTNING_RAIN'];
+                const chosenAttack = attacks[Math.floor(Math.random() * attacks.length)];
                 
-                const newX = game.player.x + dx * game.player.speed;
-                const newY = game.player.y + dy * game.player.speed;
+                this.aiState = `PREPARE_${chosenAttack}`;
+                this.dx = 0; // Para de se mover para preparar
+                this.dy = 0; 
                 
-                const halfSize = game.player.size / 2;
-                game.player.x = Math.max(halfSize, Math.min(canvas.width - halfSize, newX));
-                game.player.y = Math.max(halfSize, Math.min(canvas.height - halfSize, newY));
-            }
-
-            // Update weapon angle
-            game.player.weapon.angle = Math.atan2(game.mouse.y - game.player.y, game.mouse.x - game.player.x);
-
-            // Update bullets
-            game.player.bullets = game.player.bullets.filter(b => {
-                b.x += b.vx;
-                b.y += b.vy;
-                return b.x > 0 && b.x < canvas.width && b.y > 0 && b.y < canvas.height;
-            });
-        }
-
-        function updateBoss() {
-            if (!game.boss) return;
-
-            // Boss spawning animation
-            if (game.boss.spawning) {
-                game.boss.spawnScale += 0.02;
-                if (game.boss.spawnScale >= 1) {
-                    game.boss.spawning = false;
-                    game.bossSpawning = false;
+                // Aplica o speedMultiplier para enrage (timers menores = mais rápido)
+                switch(chosenAttack) {
+                    case 'GROUND_SLAM': this.aiTimer = Math.floor(40 * this.speedMultiplier); break; 
+                    case 'SPIKE_RAIN': this.aiTimer = Math.floor(60 * this.speedMultiplier); break; 
+                    case 'SPHERE_BARRAGE': this.aiTimer = Math.floor(15 * this.speedMultiplier); this.attackCounter = 8; break; 
+                    case 'SPHERE_EXPLOSION': this.aiTimer = Math.floor(60 * this.speedMultiplier); this.spheres = []; break; 
+                    case 'LIGHTNING_RAIN': this.aiTimer = Math.floor(10 * this.speedMultiplier); this.attackCounter = 10; break; 
                 }
-                return;
+            }
+            
+            executeAttack() {
+                switch(this.aiState) {
+                    case 'PREPARE_GROUND_SLAM':
+                        if (this.aiTimer <= 0) {
+                           this.aiState = 'ATTACK_GROUND_SLAM';
+                           // Velocidade de queda: 30 (normal), 60 (enraged)
+                           this.dy = 30 / this.speedMultiplier; 
+                        }
+                        break;
+                    case 'ATTACK_GROUND_SLAM':
+                        this.y += this.dy;
+                        if(this.y + this.height >= height - 50) {
+                            this.y = height - 50 - this.height;
+                            this.dy = 0;
+                            // Animação de Explosão no chão
+                             for(let i=0; i < 50; i++) {
+                                createParticles(this.x + this.width/2, this.y + this.height, 10, '#A0522D', 10, 5, -Math.PI/2, Math.PI);
+                            }
+                            specialEffects.push(new Shockwave(this.x + this.width/2, height - 50, 200, 30));
+                            this.aiState = 'RETURN';
+                            this.aiTimer = Math.floor(60 * this.speedMultiplier); // Timer de retorno também é mais rápido
+                        }
+                        break;
+                    
+                    case 'PREPARE_SPIKE_RAIN':
+                         // Transição para roxo suave
+                        const progress1 = (60 - this.aiTimer) / 60; 
+                        const r1 = 135 + (138 - 135) * progress1; 
+                        const g1 = 206 - (206 - 43) * progress1;
+                        const b1 = 235 - (235 - 226) * progress1;
+                        skyColor = `rgb(${Math.floor(r1)}, ${Math.floor(g1)}, ${Math.floor(b1)})`;
+
+                        if (this.aiTimer <= 0) {
+                           this.aiState = 'ATTACK_SPIKE_RAIN';
+                           this.aiTimer = Math.floor(180 * this.speedMultiplier); // Duração da chuva
+                        }
+                        break;
+                    case 'ATTACK_SPIKE_RAIN':
+                         // Frequência de espinhos mais rápida
+                         const spikeFrequency = Math.max(1, Math.floor(3 * this.speedMultiplier));
+                         if (this.aiTimer % spikeFrequency === 0) { 
+                            // Passa o speedMultiplier para o Spike
+                            bossProjectiles.push(new Spike(Math.random() * width, -30, this.speedMultiplier));
+                        }
+                        if (this.aiTimer <= 0) {
+                           this.aiState = 'RETURN_SKY';
+                           this.aiTimer = Math.floor(60 * this.speedMultiplier);
+                        }
+                        break;
+                    case 'RETURN_SKY':
+                        // Transição de volta para azul
+                        const progress2 = (60 - this.aiTimer) / 60; 
+                        const r2 = 138 - (138 - 135) * progress2;
+                        const g2 = 43 + (206 - 43) * progress2;
+                        const b2 = 226 + (235 - 226) * progress2;
+                        skyColor = `rgb(${Math.floor(r2)}, ${Math.floor(g2)}, ${Math.floor(b2)})`;
+
+                         if (this.aiTimer <= 0) {
+                            skyColor = '#87CEEB';
+                            this.goBackToMoving();
+                        }
+                        break;
+
+                    case 'PREPARE_SPHERE_BARRAGE':
+                        if (this.aiTimer <= 0) {
+                           this.aiState = 'ATTACK_SPHERE_BARRAGE';
+                           this.aiTimer = Math.floor(8 * this.speedMultiplier); // Intervalo mais rápido entre tiros
+                        }
+                        break;
+                    case 'ATTACK_SPHERE_BARRAGE':
+                        if (this.aiTimer <= 0 && this.attackCounter > 0) {
+                            const angle = Math.atan2(player.y - this.y, player.x - this.x);
+                            // Projétil mais rápido (passa o speedMultiplier)
+                            bossProjectiles.push(new Projectile(this.x + this.width/2, this.y + this.height/2, angle, 'boss', '#FF4500', 15, this.speedMultiplier)); 
+                            this.attackCounter--;
+                            this.aiTimer = Math.floor(8 * this.speedMultiplier);
+                        }
+                        if (this.attackCounter <= 0) {
+                            this.goBackToMoving();
+                        }
+                        break;
+                        
+                    case 'PREPARE_SPHERE_EXPLOSION':
+                        const sphereTimer = 10;
+                        if(this.aiTimer > Math.floor(30 * this.speedMultiplier) && this.aiTimer % Math.floor(sphereTimer * this.speedMultiplier) == 0 && this.spheres.length < 8) {
+                           const angle = this.spheres.length * (Math.PI * 2 / 8);
+                           this.spheres.push(new OrbitingSphere(this, angle, 100));
+                        }
+                         if (this.aiTimer <= 0) {
+                           this.aiState = 'ATTACK_SPHERE_EXPLOSION';
+                           this.spheres.forEach(s => {
+                               // Projétil mais rápido (passa o speedMultiplier)
+                               bossProjectiles.push(new Projectile(s.x, s.y, s.angle, 'boss', '#8A2BE2', 15, this.speedMultiplier)); 
+                           });
+                           this.spheres = [];
+                           this.goBackToMoving();
+                        }
+                        break;
+                    case 'ATTACK_SPHERE_EXPLOSION':
+                         this.goBackToMoving();
+                         break;
+
+                    case 'PREPARE_LIGHTNING_RAIN':
+                        if (this.aiTimer <= 0 && this.attackCounter > 0) {
+                           // Tempo de espera do raio (lifespan) e intervalo entre marcações são mais rápidos
+                           const markerLifespan = 90 / this.speedMultiplier; 
+                           specialEffects.push(new LightningMarker(Math.random() * width, height - 50, markerLifespan)); 
+                           this.attackCounter--;
+                           this.aiTimer = Math.floor(10 * this.speedMultiplier); 
+                        }
+                        // Espera todas as marcações sumirem/raios caírem
+                        if(this.attackCounter <= 0 && specialEffects.filter(e => e instanceof LightningMarker || e instanceof LightningBolt).length === 0) {
+                            this.goBackToMoving();
+                        }
+                        break;
+
+
+                    case 'RETURN':
+                         if (this.aiTimer > 0) {
+                             // Sobe de volta para a posição Y 100
+                             this.y -= (this.y - 100) * 0.05;
+                         } else {
+                             this.goBackToMoving();
+                         }
+                        break;
+                }
             }
 
-            // Boss defeated animation
-            if (game.boss.defeated) {
-                game.boss.defeatTimer++;
-                if (game.boss.defeatTimer > 120) {
-                    game.currentBossIndex++;
-                    if (game.currentBossIndex < game.bosses.length) {
-                        game.bossSpawning = true;
-                        createBoss(game.currentBossIndex);
+            goBackToMoving() {
+                this.aiState = 'MOVING';
+                this.aiTimer = this.attackCooldown;
+                // Mantém a velocidade aumentada se estiver enfurecido
+                this.dx = (Math.random() < 0.5 ? -1 : 1) * this.baseMovementSpeed / this.speedMultiplier; 
+                this.dy = 0;
+            }
+
+            takeDamage(amount) {
+                 if (this.aiState === 'SPAWNING') return;
+                this.health -= amount;
+                if (this.health <= 0 && !this.isDefeated) {
+                    this.health = 0;
+                    this.isDefeated = true;
+                    this.onDefeat();
+                }
+                bossHealthBar.style.width = `${(this.health / this.maxHealth) * 100}%`;
+            }
+            
+            onDefeat() {
+                // Grande explosão
+                for (let i = 0; i < 200; i++) {
+                    createParticles(this.x + this.width/2, this.y + this.height/2, 20, '#FFA500', 15);
+                }
+                gameState = 'BOSS_DEFEATED';
+                setTimeout(() => {
+                    if (currentBossIndex < BOSS_NAMES.length - 1) {
+                         nextBossModal.style.display = 'flex';
                     } else {
-                        showMessage('Você derrotou todos os texugos! Parabéns!');
-                        setTimeout(() => resetGame(), 3000);
+                         gameState = 'VICTORY';
+                         victoryModal.style.display = 'flex';
                     }
-                }
-                return;
+                }, 2000);
             }
 
-            game.boss.attackTimer++;
-
-            // Attack patterns - Small fast balls (organized in a circle)
-            if (game.boss.attackTimer % 90 === 0) {
-                for (let i = 0; i < 12; i++) {
-                    const angle = (Math.PI * 2 / 12) * i;
-                    game.boss.attacks.push({
-                        type: 'small',
-                        x: game.boss.x,
-                        y: game.boss.y,
-                        vx: Math.cos(angle) * 3.5,
-                        vy: Math.sin(angle) * 3.5,
-                        size: 8
-                    });
-                }
-            }
-
-            // Large orbiting balls
-            if (game.boss.attackTimer % 180 === 30) {
-                for (let i = 0; i < 12; i++) {
-                    const angle = (Math.PI * 2 / 12) * i;
-                    game.boss.attacks.push({
-                        type: 'orbit',
-                        x: game.boss.x,
-                        y: game.boss.y,
-                        angle: angle,
-                        orbitRadius: 80,
-                        orbitTime: 0,
-                        size: 15
-                    });
-                }
-            }
-
-            // Triangle rain in zigzag pattern
-            if (game.boss.attackTimer % 240 === 60) {
-                for (let i = 0; i < 12; i++) {
-                    const xOffset = (i % 2 === 0) ? 0 : canvas.width / 24;
-                    game.boss.attacks.push({
-                        type: 'triangle',
-                        x: (canvas.width / 12) * i + xOffset,
-                        y: -20,
-                        vy: 3,
-                        size: 15,
-                        rotation: 0
-                    });
-                }
-            }
-
-            // Update attacks
-            game.boss.attacks = game.boss.attacks.filter(a => {
-                if (a.type === 'small') {
-                    a.x += a.vx;
-                    a.y += a.vy;
-                    return a.x > -20 && a.x < canvas.width + 20 && a.y > -20 && a.y < canvas.height + 20;
-                } else if (a.type === 'orbit') {
-                    a.orbitTime++;
-                    if (a.orbitTime < 90) {
-                        a.x = game.boss.x + Math.cos(a.angle + a.orbitTime * 0.05) * a.orbitRadius;
-                        a.y = game.boss.y + Math.sin(a.angle + a.orbitTime * 0.05) * a.orbitRadius;
-                        return true;
-                    } else if (a.orbitTime === 90) {
-                        const angleToPlayer = Math.atan2(game.player.y - a.y, game.player.x - a.x);
-                        a.vx = Math.cos(angleToPlayer) * 4.5;
-                        a.vy = Math.sin(angleToPlayer) * 4.5;
-                    }
-                    a.x += a.vx;
-                    a.y += a.vy;
-                    return a.x > -20 && a.x < canvas.width + 20 && a.y > -20 && a.y < canvas.height + 20;
-                } else if (a.type === 'triangle') {
-                    a.y += a.vy;
-                    a.rotation += 0.1;
-                    return a.y < canvas.height + 20;
-                }
-                return true;
-            });
-
-            // Check bullet hits on boss
-            game.player.bullets = game.player.bullets.filter(b => {
-                const dist = Math.sqrt((b.x - game.boss.x) ** 2 + (b.y - game.boss.y) ** 2);
-                if (dist < game.boss.size) {
-                    game.boss.health -= 5;
-                    healthBar.style.width = (game.boss.health / game.boss.maxHealth * 100) + '%';
-                    
-                    if (game.boss.health <= 0) {
-                        game.boss.defeated = true;
-                        game.boss.attacks = [];
-                        showMessage(`O ${game.boss.name} foi derrotado, que tal outro?`);
-                    }
-                    return false;
-                }
-                return true;
-            });
-
-            // Check attack hits on player
-            game.boss.attacks.forEach(a => {
-                const dist = Math.sqrt((a.x - game.player.x) ** 2 + (a.y - game.player.y) ** 2);
-                if (dist < a.size + game.player.size / 2) {
-                    game.player.lives--;
-                    updateHearts();
-                    a.hit = true;
-                    
-                    if (game.player.lives <= 0) {
-                        showMessage('Game Over! Reiniciando...');
-                        setTimeout(() => resetGame(), 2000);
-                    }
-                }
-            });
-            game.boss.attacks = game.boss.attacks.filter(a => !a.hit);
-        }
-
-        function drawPlayer() {
-            // Player body
-            ctx.fillStyle = '#00ff00';
-            ctx.fillRect(
-                game.player.x - game.player.size / 2,
-                game.player.y - game.player.size / 2,
-                game.player.size,
-                game.player.size
-            );
-
-            // Weapon
-            const wx = game.player.x + Math.cos(game.player.weapon.angle) * game.player.weapon.length;
-            const wy = game.player.y + Math.sin(game.player.weapon.angle) * game.player.weapon.length;
-            ctx.strokeStyle = '#fff';
-            ctx.lineWidth = 3;
-            ctx.beginPath();
-            ctx.moveTo(game.player.x, game.player.y);
-            ctx.lineTo(wx, wy);
-            ctx.stroke();
-
-            // Bullets
-            ctx.fillStyle = '#ffff00';
-            game.player.bullets.forEach(b => {
-                ctx.beginPath();
-                ctx.arc(b.x, b.y, b.size, 0, Math.PI * 2);
-                ctx.fill();
-            });
-        }
-
-        function drawBoss() {
-            if (!game.boss) return;
-
-            ctx.save();
-            ctx.translate(game.boss.x, game.boss.y);
-
-            if (game.boss.spawning) {
-                ctx.scale(game.boss.spawnScale, game.boss.spawnScale);
-                ctx.globalAlpha = game.boss.spawnScale;
-            }
-
-            if (game.boss.defeated) {
-                const shake = Math.sin(game.boss.defeatTimer * 0.5) * 5;
-                ctx.translate(shake, shake);
-                ctx.globalAlpha = 1 - (game.boss.defeatTimer / 120);
+            draw() {
+                if(this.isDefeated) return;
                 
-                // Explosion effect
-                if (game.boss.defeatTimer % 10 < 5) {
-                    ctx.fillStyle = '#ff0000';
+                if (this.aiState === 'SPAWNING') {
+                    // Efeito de aparecendo
+                    ctx.globalAlpha = 1 - (this.aiTimer / 120);
+                }
+
+                // Efeito de Fúria (pisca vermelho)
+                if (this.isEnraged && Math.floor(this.aiTimer / 5) % 2 === 0) {
+                    ctx.fillStyle = '#FF0000'; // Vermelho puro
+                    ctx.fillRect(this.x, this.y, this.width, this.height);
+                }
+
+                // DESENHA IMAGEM DO CHEFE
+                if (this.image && this.image.complete) {
+                    // Se enfurecido e não piscando, aplica um overlay
+                     if (this.isEnraged && Math.floor(this.aiTimer / 5) % 2 !== 0) {
+                        ctx.globalAlpha = 0.5; 
+                        ctx.fillStyle = 'red';
+                        ctx.fillRect(this.x, this.y, this.width, this.height);
+                    }
+                    ctx.globalAlpha = 1;
+                    ctx.drawImage(this.image, this.x, this.y, this.width, this.height);
                 } else {
-                    ctx.fillStyle = '#ffff00';
+                    // Fallback para o bloco vermelho
+                    ctx.fillStyle = this.isEnraged ? '#FF0000' : '#8B0000';
+                    ctx.fillRect(this.x, this.y, this.width, this.height);
                 }
+                
+                ctx.globalAlpha = 1;
+                
+                // Desenha esferas orbitando
+                if (this.aiState === 'PREPARE_SPHERE_EXPLOSION') {
+                    this.spheres.forEach(sphere => {
+                        sphere.update();
+                        sphere.draw();
+                    });
+                }
+            }
+        }
+        
+        // --- Projéteis e Efeitos ---
+        class Projectile {
+            // NOVO: Adiciona speedMultiplier
+            constructor(x, y, angle, owner, color = '#FFFF00', baseSpeed = 15, speedMultiplier = 1) {
+                const finalSpeed = baseSpeed / speedMultiplier;
+                this.x = x; this.y = y; this.radius = 5;
+                this.dx = Math.cos(angle) * finalSpeed;
+                this.dy = Math.sin(angle) * finalSpeed;
+                this.owner = owner;
+                this.color = color;
+                this.damage = 1; 
+            }
+            update() { this.x += this.dx; this.y += this.dy; }
+            draw() {
                 ctx.beginPath();
-                ctx.arc(0, 0, game.boss.size * (1 + game.boss.defeatTimer / 120), 0, Math.PI * 2);
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
                 ctx.fill();
             }
-
-            // Draw boss image if available, otherwise use colored square
-            if (game.boss.img && game.boss.img.complete && game.boss.img.naturalHeight > 0) {
-                ctx.drawImage(game.boss.img, -game.boss.size, -game.boss.size, game.boss.size * 2, game.boss.size * 2);
-            } else {
-                ctx.fillStyle = game.boss.color;
-                ctx.fillRect(-game.boss.size, -game.boss.size, game.boss.size * 2, game.boss.size * 2);
-                
-                // Draw boss name on square
-                ctx.fillStyle = '#fff';
-                ctx.font = 'bold 14px Arial';
-                ctx.textAlign = 'center';
-                ctx.textBaseline = 'middle';
-                ctx.fillText(game.boss.name, 0, 0);
+        }
+        
+        class Spike extends Projectile {
+            // NOVO: Adiciona speedMultiplier
+            constructor(x, y, speedMultiplier = 1) {
+                // Velocidade de queda: 12 (normal), 24 (enraged)
+                const finalSpeed = 12 / speedMultiplier; 
+                super(x, y, Math.PI / 2, 'boss', '#A9A9A9', 12, speedMultiplier); 
+                this.width = 10;
+                this.height = 30;
+                this.radius = 5; // Apenas para colisão
             }
+            draw() {
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.moveTo(this.x, this.y);
+                ctx.lineTo(this.x - this.width/2, this.y + this.height);
+                ctx.lineTo(this.x + this.width/2, this.y + this.height);
+                ctx.closePath();
+                ctx.fill();
+            }
+        }
+        
+        class OrbitingSphere {
+            constructor(parent, angle, radius) {
+                this.parent = parent; this.angle = angle; this.radius = radius;
+                this.x = 0; this.y = 0; this.size = 15;
+            }
+            update() {
+                this.angle += 0.05 / this.parent.speedMultiplier; // Velocidade de rotação mais rápida
+                this.x = this.parent.x + this.parent.width/2 + Math.cos(this.angle) * this.radius;
+                this.y = this.parent.y + this.parent.height/2 + Math.sin(this.angle) * this.radius;
 
-            ctx.restore();
-
-            // Draw attacks
-            game.boss.attacks.forEach(a => {
-                if (a.type === 'small') {
-                    ctx.fillStyle = '#ff00ff';
-                    ctx.beginPath();
-                    ctx.arc(a.x, a.y, a.size, 0, Math.PI * 2);
-                    ctx.fill();
-                } else if (a.type === 'orbit') {
-                    ctx.fillStyle = '#00ffff';
-                    ctx.beginPath();
-                    ctx.arc(a.x, a.y, a.size, 0, Math.PI * 2);
-                    ctx.fill();
-                } else if (a.type === 'triangle') {
-                    ctx.save();
-                    ctx.translate(a.x, a.y);
-                    ctx.rotate(a.rotation);
-                    ctx.fillStyle = '#ff6600';
-                    ctx.strokeStyle = '#fff';
-                    ctx.lineWidth = 2;
-                    ctx.beginPath();
-                    ctx.moveTo(0, -a.size);
-                    ctx.lineTo(-a.size, a.size);
-                    ctx.lineTo(a.size, a.size);
-                    ctx.closePath();
-                    ctx.fill();
-                    ctx.stroke();
-                    ctx.restore();
+                // Animação de tremor
+                if (this.parent.aiTimer < Math.floor(60 * this.parent.speedMultiplier)) {
+                    this.x += (Math.random() - 0.5) * (5 / this.parent.speedMultiplier); // Tremor mais intenso
+                    this.y += (Math.random() - 0.5) * (5 / this.parent.speedMultiplier);
                 }
+            }
+            draw() {
+                ctx.fillStyle = '#8A2BE2';
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size/2, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        class Particle {
+            constructor(x, y, color, dx, dy, size, lifespan = 30) {
+                this.x = x; this.y = y; this.color = color;
+                this.dx = dx; this.dy = dy;
+                this.size = size; this.lifespan = lifespan;
+            }
+            update() {
+                this.x += this.dx;
+                this.y += this.dy;
+                this.lifespan--;
+            }
+            draw() {
+                ctx.globalAlpha = this.lifespan / 30;
+                ctx.fillStyle = this.color;
+                ctx.fillRect(this.x, this.y, this.size, this.size);
+                ctx.globalAlpha = 1.0;
+            }
+        }
+        
+        class Shockwave {
+            constructor(x, y, maxRadius, lifespan) {
+                this.x = x; this.y = y; this.radius = 0;
+                this.maxRadius = maxRadius; this.lifespan = lifespan;
+                this.initialLifespan = lifespan;
+            }
+            update() {
+                this.lifespan--;
+                this.radius = this.maxRadius * (1 - this.lifespan / this.initialLifespan);
+            }
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.strokeStyle = `rgba(160, 82, 45, ${this.lifespan / this.initialLifespan})`;
+                ctx.lineWidth = 10;
+                ctx.stroke();
+            }
+        }
+        
+        class LightningMarker {
+            // NOVO: Agora recebe a lifespan correta (já com multiplier)
+            constructor(x, y, lifespan) {
+                this.x = x; this.y = y; this.lifespan = lifespan; this.initialLifespan = lifespan;
+            }
+            update() {
+                this.lifespan--;
+                if(this.lifespan <= 0) {
+                    // O raio em si dura 30 frames
+                    specialEffects.push(new LightningBolt(this.x, this.y, 30));
+                }
+            }
+            draw() {
+                // Efeito de "carregando"
+                const progress = 1 - this.lifespan / this.initialLifespan;
+                
+                // Círculo que fecha
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, 40, 0, Math.PI * 2);
+                ctx.strokeStyle = `rgba(255, 255, 0, ${0.5})`;
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                // Arco de carregamento
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, 40, -Math.PI/2, -Math.PI/2 + Math.PI * 2 * progress);
+                ctx.strokeStyle = `rgba(255, 255, 0, 1)`;
+                ctx.lineWidth = 5;
+                ctx.stroke();
+
+                // Efeito de pulsação
+                if(progress > 0.8) {
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, 40 + (progress - 0.8) * 100, 0, Math.PI * 2);
+                    ctx.strokeStyle = `rgba(255, 255, 0, ${1 - (progress - 0.8) * 5})`;
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+                }
+            }
+        }
+        
+        class LightningBolt {
+            constructor(x, y, lifespan) {
+                this.x = x; this.y = y; this.lifespan = lifespan;
+                this.segments = [];
+                let currentY = 0;
+                // Gera a forma do raio
+                while (currentY < y) {
+                    this.segments.push({
+                        x: this.x + (Math.random() - 0.5) * 30,
+                        y: currentY,
+                    });
+                    currentY += Math.random() * 20 + 10;
+                }
+                 this.segments.push({ x: this.x, y: y});
+                 this.segments[0].y = -100; // Começa acima da tela
+            }
+            update() { this.lifespan--; }
+            draw() {
+                ctx.globalAlpha = this.lifespan / 30;
+                ctx.strokeStyle = 'yellow';
+                ctx.lineWidth = 5;
+                ctx.shadowColor = 'yellow';
+                ctx.shadowBlur = 20;
+                ctx.beginPath();
+                ctx.moveTo(this.segments[0].x, this.segments[0].y);
+                for(let i=1; i<this.segments.length; i++) {
+                    ctx.lineTo(this.segments[i].x, this.segments[i].y);
+                }
+                ctx.stroke();
+                ctx.globalAlpha = 1;
+                ctx.shadowBlur = 0;
+            }
+        }
+
+        // --- Plataformas e Cenário ---
+        let platforms = [];
+        
+        function createPlatforms() {
+            platforms = [];
+            // Chão principal
+            platforms.push({ x: 0, y: height - 50, width: width, height: 50, color: '#8B4513' });
+            // Plataformas morro
+            platforms.push({ x: 150, y: height - 150, width: 200, height: 20, color: '#228B22' });
+            platforms.push({ x: width - 350, y: height - 150, width: 200, height: 20, color: '#228B22' });
+            platforms.push({ x: width/2 - 150, y: height - 280, width: 300, height: 20, color: '#228B22' });
+        }
+        
+        function drawScenery() {
+            ctx.fillStyle = skyColor;
+            ctx.fillRect(0, 0, width, height);
+
+            platforms.forEach(platform => {
+                 ctx.fillStyle = platform.color;
+                 ctx.fillRect(platform.x, platform.y, platform.width, platform.height);
+                 // Adiciona grama em cima
+                 if(platform.y >= height - 50) {
+                     ctx.fillStyle = '#228B22';
+                     ctx.fillRect(platform.x, platform.y, platform.width, 10);
+                 }
             });
         }
-
-        function updateHearts() {
-            heartsEl.innerHTML = '❤️'.repeat(game.player.lives);
+        
+        // --- Funções Auxiliares e de Jogo ---
+        function createParticles(x, y, count, color, speed, size = 3, direction = 0, angleSpread = Math.PI * 2) {
+             for(let i=0; i < count; i++) {
+                const angle = direction - angleSpread/2 + Math.random() * angleSpread;
+                const particleSpeed = Math.random() * speed + 1;
+                particles.push(new Particle(
+                    x, y, color,
+                    Math.cos(angle) * particleSpeed,
+                    Math.sin(angle) * particleSpeed,
+                    Math.random() * size + 1
+                ));
+            }
         }
-
-        function showMessage(text) {
-            message.textContent = text;
-            message.style.display = 'block';
-            setTimeout(() => message.style.display = 'none', 2500);
+        
+        function handleCollisions() {
+            // Projéteis do jogador vs Chefe
+            for(let i = projectiles.length - 1; i >= 0; i--) {
+                const proj = projectiles[i];
+                if(boss && !boss.isDefeated &&
+                   proj.x > boss.x && proj.x < boss.x + boss.width &&
+                   proj.y > boss.y && proj.y < boss.y + boss.height) {
+                   
+                   boss.takeDamage(1);
+                   createParticles(proj.x, proj.y, 5, '#FFA500', 3);
+                   projectiles.splice(i, 1);
+                }
+            }
+            
+            // Projéteis do chefe vs Jogador
+            for(let i = bossProjectiles.length - 1; i >= 0; i--) {
+                const proj = bossProjectiles[i];
+                 const dist = Math.hypot(player.x + player.width/2 - proj.x, player.y + player.height/2 - proj.y);
+                 if(dist < proj.radius + player.width/2) {
+                    player.takeDamage(1);
+                    bossProjectiles.splice(i, 1);
+                 }
+            }
+            
+            // Efeitos especiais vs Jogador
+            specialEffects.forEach((effect, eIndex) => {
+                if (effect instanceof Shockwave) {
+                     const dist = Math.hypot(player.x + player.width/2 - effect.x, player.y + player.height/2 - effect.y);
+                     // Colisão em forma de anel (a onda de choque)
+                     if(dist < effect.radius + 10 && dist > effect.radius - 10) { 
+                        player.takeDamage(1);
+                     }
+                }
+                 if (effect instanceof LightningBolt) {
+                     // Verifica se o jogador está na linha vertical do raio
+                     if (effect.lifespan > 0 && 
+                         player.x + player.width > effect.x - 20 && 
+                         player.x < effect.x + 20 &&
+                         player.y + player.height > 0) { // O raio pega do topo até o chão
+                         
+                         player.takeDamage(1);
+                         // Não remove o raio para que ele continue desenhando por sua lifespan
+                     }
+                 }
+            });
         }
-
+        
+        function updateUI() {
+            // Cargas de esquiva
+            const charges = dashBar.children;
+            for(let i = 0; i < player.maxDashCharges; i++) {
+                if(i < player.dashCharges) {
+                    charges[i].classList.remove('empty');
+                } else {
+                    charges[i].classList.add('empty');
+                }
+            }
+        }
+        
+        function updateHealthUI() {
+             healthContainer.innerHTML = '';
+             for(let i=0; i < player.health; i++) {
+                 healthContainer.innerHTML += '<div class="heart">❤️</div>';
+             }
+        }
+        
+        function startBoss(index) {
+            currentBossIndex = index;
+            const health = 150 + index * 100;
+            const size = 80 + index * 10;
+            boss = new Boss(BOSS_NAMES[index], health, size);
+            
+            // UI do Chefe
+            bossNameUI.innerText = boss.name;
+            bossHealthBar.style.width = '100%';
+            document.getElementById('boss-health-container').style.display = 'block';
+            gameState = 'PLAYING';
+        }
+        
         function resetGame() {
-            game.player.lives = 3;
-            game.player.x = canvas.width / 2;
-            game.player.y = canvas.height / 2;
-            game.player.bullets = [];
-            game.currentBossIndex = 0;
-            game.bossSpawning = false;
-            game.gameRunning = true;
-            createBoss(0);
-            updateHearts();
-            message.style.display = 'none';
+            player.health = player.maxHealth;
+            player.x = 200;
+            player.y = 300;
+            player.dashCharges = player.maxDashCharges;
+            player.dashCooldownTimers = [];
+            player.isInvulnerable = false;
+            
+            projectiles = [];
+            bossProjectiles = [];
+            specialEffects = [];
+            skyColor = '#87CEEB';
+            
+            updateHealthUI();
+            
+            [nextBossModal, gameOverModal, victoryModal].forEach(m => m.style.display = 'none');
+            
+            startBoss(0);
         }
 
-        function gameLoop() {
-            ctx.fillStyle = '#000';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
+        // --- Loop Principal do Jogo ---
+        function animate() {
+            requestAnimationFrame(animate);
+            ctx.clearRect(0, 0, width, height);
 
-            if (game.gameRunning) {
-                updatePlayer();
-                updateBoss();
+            drawScenery();
+            
+            if (gameState === 'PLAYING' || gameState === 'BOSS_DEFEATED') {
+                player.update();
+                player.draw();
             }
 
-            drawPlayer();
-            drawBoss();
+            if(boss && !boss.isDefeated) {
+                boss.update();
+                boss.draw();
+            }
+            
+            if (gameState === 'PLAYING') {
+                handleCollisions();
+            }
 
-            requestAnimationFrame(gameLoop);
+            // Atualiza e desenha partículas
+            for(let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.update(); p.draw();
+                if (p.lifespan <= 0) particles.splice(i, 1);
+            }
+            
+            // Projéteis do jogador
+            for(let i = projectiles.length - 1; i >= 0; i--) {
+                const p = projectiles[i];
+                p.update(); p.draw();
+                if (p.x < -p.radius || p.x > width + p.radius || p.y < -p.radius || p.y > height + p.radius) projectiles.splice(i, 1);
+            }
+            // Projéteis do chefe
+            for(let i = bossProjectiles.length - 1; i >= 0; i--) {
+                const p = bossProjectiles[i];
+                p.update(); p.draw();
+                if (p.x < -p.radius || p.x > width + p.radius || p.y < -p.radius || p.y > height + p.radius) bossProjectiles.splice(i, 1);
+            }
+
+            // Efeitos Especiais
+            for(let i = specialEffects.length - 1; i >= 0; i--) {
+                const e = specialEffects[i];
+                e.update(); e.draw();
+                // Remove o efeito se a vida útil acabar e não for um raio que acabou de disparar.
+                if (e.lifespan <= 0 && !(e instanceof LightningMarker && e.lifespan === 0)) specialEffects.splice(i, 1);
+            }
+             // Remove o LightningMarker depois que ele dispara o raio (lifespan <= 0)
+            specialEffects = specialEffects.filter(e => !(e instanceof LightningMarker && e.lifespan <= 0));
+
+
+            updateUI();
         }
 
-        updateHearts();
-        gameLoop();
+        // --- Inicialização ---
+        function init() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+            createPlatforms();
+            
+            if(isMobile) {
+                setupMobileControls();
+                document.getElementById('mobile-controls').style.display = 'block';
+            }
+            
+            resetGame();
+            animate();
+        }
+
+        // --- Controles ---
+        window.addEventListener('keydown', (e) => {
+            if (gameState !== 'PLAYING') return;
+            switch (e.key.toLowerCase()) {
+                case 'a': keys.a.pressed = true; break;
+                case 'd': keys.d.pressed = true; break;
+                case 'w': keys.w.pressed = true; player.jump(); break;
+                case 'shift': 
+                    if (!keys.shift.pressed) {
+                        keys.shift.pressed = true;
+                        player.dash();
+                    }
+                    break;
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            switch (e.key.toLowerCase()) {
+                case 'a': keys.a.pressed = false; break;
+                case 'd': keys.d.pressed = false; break;
+                case 'w': keys.w.pressed = false; break;
+                case 'shift': keys.shift.pressed = false; break;
+            }
+        });
+        
+        canvas.addEventListener('mousedown', () => { if (gameState === 'PLAYING') mouse.down = true; });
+        canvas.addEventListener('mouseup', () => { mouse.down = false; });
+        canvas.addEventListener('mousemove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            mouse.x = e.clientX - rect.left;
+            mouse.y = e.clientY - rect.top;
+        });
+
+        // Controles de modal
+        document.getElementById('next-boss-yes').addEventListener('click', () => {
+            nextBossModal.style.display = 'none';
+            startBoss(currentBossIndex + 1);
+        });
+         document.getElementById('next-boss-no').addEventListener('click', () => {
+            nextBossModal.style.display = 'none';
+             resetGame();
+        });
+        document.getElementById('restart-game').addEventListener('click', resetGame);
+        document.getElementById('restart-victory').addEventListener('click', resetGame);
+
+        window.addEventListener('resize', () => {
+             width = canvas.width = window.innerWidth;
+             height = canvas.height = window.innerHeight;
+             createPlatforms();
+        });
+        
+        // --- Controles Mobile Específicos (Ajustado) ---
+        function setupMobileControls() {
+            const moveJoystick = document.getElementById('move-joystick');
+            const moveThumb = document.getElementById('move-thumb');
+            const jumpButton = document.getElementById('jump-button');
+            const dashButton = document.getElementById('dash-button');
+            
+            let moveTouchId = null;
+
+            // Atirar é um toque na tela (exceto nos controles)
+            canvas.addEventListener('touchstart', (e) => {
+                if (gameState !== 'PLAYING') return;
+                // Ignora toques que são nos botões de controle
+                if(e.target.closest('#mobile-controls')) return;
+                
+                e.preventDefault();
+                const touch = e.changedTouches[0];
+                const rect = canvas.getBoundingClientRect();
+                mouse.x = touch.clientX - rect.left;
+                mouse.y = touch.clientY - rect.top;
+                mouse.down = true;
+            }, {passive: false});
+
+            canvas.addEventListener('touchend', (e) => {
+                if (gameState !== 'PLAYING') return;
+                mouse.down = false;
+            });
+            
+            // Joystick de movimento
+            moveJoystick.addEventListener('touchstart', (e) => {
+                if (gameState !== 'PLAYING' || moveTouchId !== null) return; // Garante apenas um toque
+                e.preventDefault();
+                moveTouchId = e.changedTouches[0].identifier;
+            }, {passive: false});
+            
+            moveJoystick.addEventListener('touchmove', (e) => {
+                 if (gameState !== 'PLAYING' || moveTouchId === null) return;
+                 e.preventDefault();
+                 for (let i = 0; i < e.changedTouches.length; i++) {
+                     const touch = e.changedTouches[i];
+                     if(touch.identifier === moveTouchId) {
+                         const rect = moveJoystick.getBoundingClientRect();
+                         const x = touch.clientX - rect.left - rect.width / 2;
+                         const y = touch.clientY - rect.top - rect.height / 2;
+                         
+                         // Limita o movimento do thumb (raio do joystick - metade do thumb)
+                         const maxDist = rect.width / 2 - 35; 
+                         const dist = Math.min(maxDist, Math.hypot(x, y));
+                         const angle = Math.atan2(y, x);
+
+                         // FIX: Usa 'px' no transform
+                         moveThumb.style.transform = `translate(${Math.cos(angle) * dist}px, ${Math.sin(angle) * dist}px)`;
+                         
+                         if(Math.abs(x) > 10) { // Pequeno deadzone
+                            keys.a.pressed = x < 0;
+                            keys.d.pressed = x > 0;
+                         } else {
+                             keys.a.pressed = false;
+                             keys.d.pressed = false;
+                         }
+                         
+                         // Atualiza a última direção para o dash
+                         if (keys.a.pressed) player.lastDirection = 'left';
+                         if (keys.d.pressed) player.lastDirection = 'right';
+                     }
+                 }
+            }, {passive: false});
+            
+            const resetMoveJoystick = () => {
+                moveTouchId = null;
+                keys.a.pressed = false;
+                keys.d.pressed = false;
+                moveThumb.style.transform = `translate(0px, 0px)`;
+            };
+
+            moveJoystick.addEventListener('touchend', resetMoveJoystick);
+            moveJoystick.addEventListener('touchcancel', resetMoveJoystick);
+            
+            // Botões de Ação
+            jumpButton.addEventListener('touchstart', (e) => { 
+                e.preventDefault(); 
+                player.jump(); 
+            }, {passive: false});
+
+            dashButton.addEventListener('touchstart', (e) => { 
+                e.preventDefault(); 
+                player.dash(); 
+            }, {passive: false});
+        }
+        
+        init();
     </script>
 </body>
 </html>
